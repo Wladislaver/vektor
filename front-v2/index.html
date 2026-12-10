@@ -1,0 +1,338 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><link rel="icon" href="favicon.png"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вектор · таблица эквивалентности</title>
+<style>
+@font-face{font-family:Golos;src:url(fonts/Golos.ttf);font-weight:100 900;font-display:swap}
+@font-face{font-family:Onest;src:url(fonts/Onest.ttf);font-weight:100 900;font-display:swap}
+:root{--ink:#0b1b33;--mut:#5d6b80;--line:rgba(15,40,80,.08);--acc:#1d5bd8;
+--ok:#0f8a55;--okb:rgba(15,138,85,.10);--no:#c4321f;--nob:rgba(196,50,31,.10);--nd:#6b7686;--ndb:rgba(107,118,134,.12);--sp:#2457c5;--spb:rgba(36,87,197,.10)}
+*{box-sizing:border-box;margin:0}
+html{background:#f5f7fb}
+body{font-family:Golos,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;min-height:100vh;padding:24px 32px 48px;position:relative;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:-20% -10%;z-index:-2;pointer-events:none;
+background:linear-gradient(172deg,transparent 0 30%,rgba(255,255,255,.9) 30% 46%,rgba(28,79,216,.55) 46% 62%,rgba(213,43,30,.5) 62% 78%,transparent 78%);
+filter:blur(60px);opacity:.62;transform:rotate(-6deg) skewY(-4deg)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(247,249,253,.35),rgba(247,249,253,.15) 50%,rgba(247,249,253,.4))}
+.glass{background:rgba(255,255,255,.62);backdrop-filter:blur(28px) saturate(160%);-webkit-backdrop-filter:blur(28px) saturate(160%);
+border:1px solid rgba(255,255,255,.75);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 10px 40px rgba(20,45,90,.08),0 1px 3px rgba(20,45,90,.06);border-radius:24px}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 12px 20px;border-radius:20px;max-width:1240px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:12px;font-family:Onest;font-weight:700;font-size:20px;cursor:pointer}
+.logoimg{width:52px;height:52px;margin:-6px 0;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(20,45,90,.18))}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#1d5bd8,#5aa2ff);display:grid;place-items:center;box-shadow:0 4px 14px rgba(29,91,216,.35)}
+.chip{font:inherit;font-size:13px;color:var(--mut);padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.6);border:1px solid var(--line)}
+select.chip{appearance:none;cursor:pointer;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,#5d6b80 50%),linear-gradient(135deg,#5d6b80 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+h1{font-family:Onest;font-weight:700;font-size:44px;letter-spacing:-1.2px;line-height:1.08}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--mut)}
+.btn{font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:15px;padding:14px 22px;border-radius:14px;border:0;cursor:pointer;text-decoration:none}
+.btn.pri{color:#fff;background:linear-gradient(180deg,#2b6cf0,#1d5bd8);box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 8px 22px rgba(29,91,216,.32)}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn.sec{background:rgba(255,255,255,.8);border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.seg{display:flex;padding:4px;border-radius:14px;background:rgba(15,40,80,.06)}
+.seg button{font:inherit;flex:1;border:0;background:none;padding:11px 16px;border-radius:11px;font-size:14.5px;font-weight:500;color:var(--mut);cursor:pointer;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 2px 8px rgba(20,45,90,.10)}
+.pill{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:999px}
+.p-ok{color:var(--ok);background:var(--okb)}.p-no{color:var(--no);background:var(--nob)}.p-nd{color:var(--nd);background:var(--ndb)}.p-sp{color:var(--sp);background:var(--spb)}
+.ru{display:inline-block;width:20px;height:14px;border-radius:3px;background:linear-gradient(180deg,#fff 0 33%,#1c4fd8 33% 66%,#d52b1e 66%);box-shadow:0 0 0 1px rgba(0,0,0,.1);vertical-align:-2px;margin-left:8px}
+.hide{display:none!important}
+/* start */
+.start{max-width:1040px;margin:48px auto 0;text-align:center}
+.card{padding:30px;margin-top:30px;transition:max-width .2s;text-align:left;display:flex;flex-direction:column;gap:18px}
+.dz{border:1.5px dashed rgba(29,91,216,.35);border-radius:20px;padding:22px 26px;display:flex;gap:18px;align-items:center;background:rgba(29,91,216,.035);cursor:pointer;transition:.15s}
+#start .dz{flex-direction:column;justify-content:center;text-align:center;min-height:max(420px,52vh);padding:40px;gap:22px;border-width:2px;border-radius:26px}
+#start .dz .file{width:100px;height:120px;border-radius:16px;position:relative;transition:transform .25s;box-shadow:none;clip-path:polygon(0 0,calc(100% - 28px) 0,100% 28px,100% 100%,0 100%);font-size:16px;padding-bottom:14px}
+#start .dz .file::before{content:"";position:absolute;left:50%;top:26px;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:rgba(29,91,216,.1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d5bd8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5'/%3E%3Cpath d='M5.5 11.5 12 5l6.5 6.5'/%3E%3C/svg%3E") center/26px no-repeat}
+#start .dz .file::after{content:"";position:absolute;top:0;right:0;width:28px;height:28px;border-radius:0 0 0 8px;background:linear-gradient(225deg,transparent 50%,#d3e0f8 50%)}
+#start .dz .filew{filter:drop-shadow(0 8px 18px rgba(20,45,90,.16))}
+#start .dz:hover .file,#start .dz.over .file{transform:translateY(-4px)}
+#start .dz #fname{font-size:30px!important;font-family:Onest;white-space:normal!important}
+#start .dz #fsub{font-size:19px!important;margin-top:8px!important}
+#start .dz .okm{margin:0}
+.dz:hover,.dz.over{background:rgba(29,91,216,.08);border-color:rgba(29,91,216,.6)}
+.file{width:52px;height:62px;border-radius:10px;background:#fff;box-shadow:0 6px 18px rgba(20,45,90,.12);display:grid;place-items:end center;padding-bottom:8px;font-size:10px;font-weight:700;color:#1d5bd8;flex:none}
+.okm{margin-left:auto;width:34px;height:34px;border-radius:50%;background:var(--okb);display:grid;place-items:center;color:var(--ok);font-size:17px;font-weight:700;flex:none}
+.kv{display:flex;justify-content:space-between;gap:16px;font-size:15px;padding:4px 2px}.kv span{color:var(--mut)}.kv b{text-align:right}
+textarea{font:inherit;font-size:14.5px;width:100%;min-height:84px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.8);padding:12px 14px;resize:vertical}
+.prog{padding:16px 18px;border-radius:14px;background:rgba(29,91,216,.07)}
+.bar{height:8px;border-radius:9px;background:rgba(29,91,216,.14);margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#1d5bd8,#5aa2ff);transition:width .8s ease}
+.how{margin:26px -60px 0;color:var(--mut);font-size:16px}
+.how a{color:var(--acc);cursor:pointer}
+.err{color:var(--no);font-size:14px}
+/* result */
+.res{max-width:1240px;margin:34px auto 0}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.verdict{margin-top:22px;padding:18px 22px;display:flex;align-items:center;gap:16px;border-radius:20px}
+.verdict.good{background:linear-gradient(90deg,rgba(15,138,85,.11),rgba(15,138,85,.03));border:1px solid rgba(15,138,85,.2)}
+.verdict.bad{background:linear-gradient(90deg,rgba(196,50,31,.10),rgba(196,50,31,.03));border:1px solid rgba(196,50,31,.2)}
+.vi{width:40px;height:40px;border-radius:12px;color:#fff;display:grid;place-items:center;font-size:20px;font-weight:700;flex:none}
+.good .vi{background:var(--ok)}.bad .vi{background:var(--no)}
+.tbl{padding:8px;margin-top:18px;overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0}
+th{white-space:nowrap;font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--mut);text-align:left;padding:12px 16px}
+td{padding:15px 16px;border-top:1px solid var(--line);font-size:15px;vertical-align:middle}
+td.n{font-family:Onest;font-weight:600;font-size:16px;min-width:230px}
+td.n small{display:block;font-family:Golos;font-weight:400;font-size:12.5px;color:var(--mut);margin-top:3px}
+.num{font-weight:600;text-align:center;width:84px}
+tr.pick>td{background:rgba(15,138,85,.035)}
+tr.pick>td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
+.more{color:var(--acc);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;user-select:none}
+tr.det>td{padding:0 16px 18px;border-top:0}
+.dt{width:100%;font-size:13.5px;border-radius:16px;background:rgba(255,255,255,.7);border:1px solid var(--line)}
+.dt th{font-size:11px;padding:10px 12px}
+.dt td{font-size:13.5px;padding:10px 12px;vertical-align:top}
+.dt .q{color:var(--mut);font-size:12.5px;margin-top:4px;padding-left:8px;border-left:2px solid rgba(29,91,216,.25)}
+.dt a{color:var(--acc);text-decoration:none}
+.note{margin-top:14px;color:var(--mut);font-size:13.5px}.note b{color:var(--ink)}
+.foot{max-width:1240px;margin:28px auto 0;color:var(--mut);font-size:12.5px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.reqs{border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.55)}
+.reqs summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600}
+.reqs summary::-webkit-details-marker{display:none}
+.reqs summary .ch{color:var(--acc);font-size:13.5px;font-weight:600}
+.reqs[open] summary .ch::after{content:" ▴"}.reqs:not([open]) summary .ch::after{content:" ▾"}
+.rq{max-height:360px;overflow:auto;padding:0 8px}
+.rq table{font-size:13.5px}.rq td{padding:6px 6px;border-top:1px solid var(--line);font-size:13.5px}
+.rq td.i{color:var(--mut);width:26px;text-align:right}
+.rq input{font:inherit;font-size:13.5px;width:100%;border:1px solid transparent;background:transparent;border-radius:8px;padding:6px 8px;color:var(--ink)}
+.rq input:hover{border-color:var(--line)}.rq input:focus{outline:0;border-color:rgba(29,91,216,.45);background:#fff}
+.rq .del{border:0;background:none;color:var(--mut);cursor:pointer;font-size:15px;width:28px;height:28px;border-radius:8px}.rq .del:hover{background:var(--nob);color:var(--no)}
+.addr{margin:8px 6px 12px;border:0;background:none;color:var(--acc);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.warn{padding:12px 14px;border-radius:12px;background:var(--nob);color:var(--no);font-size:14px;line-height:1.4}
+.warn.soft{background:rgba(214,140,20,.12);color:#8a5a00}
+.btn[aria-disabled=true]{opacity:.45;pointer-events:none;box-shadow:none}
+.pinfo{display:flex;gap:16px;margin-top:18px;flex-wrap:wrap}
+.pinfo label{flex:1 1 400px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--mut)}
+.pinfo input{font:inherit;font-size:17px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);min-height:52px;border:1px solid rgba(15,40,80,.12);background:rgba(255,255,255,.85);border-radius:12px;padding:12px 14px}
+.pinfo input:focus{outline:0;border-color:#1d5bd8;box-shadow:0 0 0 4px rgba(29,91,216,.12);background:#fff}
+.pinfo input.bad,#rqt .bad{border-color:rgba(196,50,31,.55);background:rgba(196,50,31,.04)}
+#val{max-height:260px;overflow:auto}
+.pinfo select{font:inherit;font-size:15px;flex:1;min-width:0;min-height:52px;border:1px solid rgba(15,40,80,.12);background:rgba(255,255,255,.85);border-radius:12px;padding:0 12px;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:500;cursor:pointer}
+.pinfo .auto{font-style:normal;text-transform:none;letter-spacing:0;font-weight:600;color:#8a5a00;background:rgba(214,140,20,.14);padding:2px 8px;border-radius:999px;margin-left:6px;font-size:12px}
+.warn.soft{background:rgba(214,140,20,.12);color:#8a5a00}
+.pinfo input::placeholder{color:#9aa6b8;font-weight:400}
+.btn.blocked{opacity:.5;box-shadow:none;cursor:not-allowed}
+.dl{position:relative}.dl summary{list-style:none;cursor:pointer}.dl summary::-webkit-details-marker{display:none}
+.dlm{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:240px;padding:6px;border-radius:16px;background:rgba(255,255,255,.96)}
+.dlm a{display:block;padding:11px 14px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.dlm a small{display:block;font-weight:400;color:var(--mut);font-size:12.5px;margin-top:2px}.dlm a:hover{background:rgba(29,91,216,.08)}
+.kopt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 14px;margin-bottom:8px;cursor:pointer;font:inherit;font-size:15px}
+.kopt span{color:var(--mut);font-size:14px}.kopt:hover{border-color:#1d5bd8;background:rgba(29,91,216,.05)}
+.wx{flex:none;border:0;background:none;color:inherit;opacity:.6;cursor:pointer;font-size:16px;width:32px;height:32px;border-radius:8px}.wx:hover{opacity:1;background:rgba(196,50,31,.1)}
+.params{max-width:1180px;margin:28px auto 0;padding-bottom:20px}
+.ptbl{margin-top:22px;padding:10px 12px 6px}
+#rqt th{font-size:12.5px;padding:12px 10px}
+#rqt td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top;font-size:16px}
+#rqt td.i{color:var(--mut);text-align:center;padding-top:20px;font-weight:600}
+#rqt input,#rqt textarea{font:inherit;font-size:16px;width:100%;min-height:48px;border:1px solid rgba(15,40,80,.12);background:rgba(255,255,255,.85);border-radius:12px;padding:12px 14px;color:var(--ink);resize:none;line-height:1.35;overflow:hidden;display:block}
+#rqt input:hover,#rqt textarea:hover{border-color:rgba(29,91,216,.35)}
+#rqt input:focus,#rqt textarea:focus{outline:0;border-color:#1d5bd8;box-shadow:0 0 0 4px rgba(29,91,216,.12);background:#fff}
+#rqt .del{margin-top:6px;border:0;background:none;color:var(--mut);cursor:pointer;font-size:18px;width:40px;height:40px;border-radius:10px}
+#rqt .del:hover{background:var(--nob);color:var(--no)}
+#rqt tr.new td{animation:hl 1.6s}@keyframes hl{from{background:rgba(29,91,216,.12)}to{background:transparent}}
+.addr{margin:10px 8px 12px;border:1.5px dashed rgba(29,91,216,.35);background:rgba(29,91,216,.04);color:var(--acc);font:inherit;font-weight:600;font-size:16px;cursor:pointer;border-radius:12px;padding:14px;width:calc(100% - 16px)}
+.addr:hover{background:rgba(29,91,216,.09)}
+.runbar{position:sticky;bottom:16px;margin-top:18px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;z-index:5}
+.rbrow{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.rbrow .seg{flex:0 1 520px}
+dialog{margin:auto;border:0;border-radius:24px;padding:28px;max-width:560px;box-shadow:0 30px 80px rgba(20,45,90,.25)}
+dialog::backdrop{background:rgba(11,27,51,.25);backdrop-filter:blur(4px)}
+dialog li{margin:8px 0;line-height:1.45}
+@media(max-width:760px){body{padding:14px 14px 40px}h1{font-size:30px}.start{margin-top:36px}.card{padding:20px}.head .btn{flex:1}.seg button{font-size:13px;padding:10px 8px}}
+</style></head><body>
+<div class="nav glass">
+ <div class="brand" onclick="reset()"><img src="logo.png" alt="" class="logoimg">Вектор</div>
+</div>
+
+<section id="start" class="start">
+ <h1>Таблица эквивалентности</h1>
+ <div class="glass card">
+  <input type="file" id="file" accept=".docx,.xlsx,.xls,.pdf" class="hide">
+  <div class="dz" id="dz">
+   <div class="filew"><div class="file" id="fext">DOCX</div></div>
+   <div style="min-width:0"><div id="fname" style="font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Загрузите техническое задание</div>
+   <div id="fsub" style="color:var(--mut);font-size:13.5px;margin-top:3px">Перетащите файл сюда или нажмите · Word, Excel, PDF</div></div>
+   <div class="okm hide" id="fok">✓</div>
+  </div>
+  <div class="err hide" id="perr"></div>
+ </div>
+ <div class="how">Ищет на сайтах производителей, к каждой цифре прикладывает цитату и ссылку · <a onclick="how.showModal()">Как это работает</a></div>
+</section>
+
+<section id="params" class="params hide">
+ <button class="btn sec" id="pback" style="padding:9px 14px;font-size:14px">← Загрузить другой файл</button>
+ <div class="head" style="margin-top:14px"><div><div class="lbl" id="pmeta"></div><h1 style="font-size:36px;margin-top:6px">Таблица параметров</h1>
+  <div style="color:var(--mut);font-size:15px;margin-top:8px">Проверьте, что ИИ правильно прочитал ТЗ. Любое поле можно изменить, строку удалить или добавить.</div></div></div>
+ <div class="pinfo"><label><span>Товар <i class="auto hide" id="aprod">подобрано ИИ, проверьте</i></span><input id="iprod" placeholder="Например: Многофункциональное устройство"></label>
+  <label style="flex:1 1 440px"><span>КТРУ <i class="auto hide" id="aktru">подобран автоматически, проверьте</i></span><div style="display:flex;gap:8px"><input id="iktru" placeholder="Например: 26.20.18.000-00000069" style="flex:0 0 250px;min-width:0"><select id="ktrusel" class="hide"></select></div></label></div>
+ <div class="glass ptbl"><table id="rqt"><thead><tr><th style="width:56px">№</th><th>Параметр</th><th style="width:30%">Требование</th><th style="width:150px">Ед. изм.</th><th style="width:60px"></th></tr></thead><tbody id="rqb"></tbody></table>
+  <button class="addr" id="radd">+ Добавить параметр</button></div>
+ <div class="glass runbar" id="runbar">
+  <div id="val" class="hide"></div>
+  <div class="rbrow"><div style="color:var(--mut);font-size:14.5px">Вектор сам найдёт подходящие модели у производителей и проверит их по каждому параметру</div>
+   
+   <button class="btn pri" id="go" disabled style="font-size:16px;padding:15px 34px">Найти эквиваленты</button>
+  </div>
+    <div class="prog hide" id="prog">
+   <div style="display:flex;justify-content:space-between;font-size:15px"><b id="ptitle">Идёт проверка…</b><span id="ppct" style="color:var(--mut)">0%</span></div>
+   <div class="bar"><i id="pbar"></i></div>
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px"><div id="pstep" style="color:var(--mut);font-size:13px">Ищу кандидатов · обычно 3-4 минуты</div>
+   <button class="btn sec" id="cancel" style="padding:8px 16px;font-size:14px;flex:none">Отменить</button></div>
+  </div>
+  <div class="err hide" id="err"></div>
+ </div>
+</section>
+
+<section id="res" class="res hide"></section>
+<div class="foot hide" id="foot"><span id="ftech"></span><span>Вектор ничего не отправляет сам. Решение принимает специалист.</span></div>
+
+<dialog id="how"><h2 style="font-family:Onest;font-size:22px">Как работает Вектор</h2><ol style="margin-top:14px;padding-left:20px;color:#2b3a52">
+<li>Разбирает ТЗ и находит все требования.</li>
+<li>Ищет модели только на сайтах производителей и в крупных магазинах.</li>
+<li>ИИ находит значение каждой характеристики и дословную цитату. Нет цитаты на странице, нет значения.</li>
+<li>Сравнение с ТЗ делает код, а не ИИ. Комплектация (картриджи, кабели): обязанность поставщика.</li>
+<li>Российский производитель: только по реестру Минпромторга (ПП 719).</li>
+<li>Решение принимает специалист.</li></ol>
+<div style="text-align:right;margin-top:16px"><button class="btn sec" onclick="how.close()">Понятно</button></div></dialog>
+
+<dialog id="kdlg" style="width:640px"><h2 style="font-family:Onest;font-size:22px">Подбор кода КТРУ</h2>
+<div style="display:flex;gap:8px;margin-top:14px"><input id="kq" placeholder="Что закупаете? Например: ноутбук" style="flex:1;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid rgba(15,40,80,.15)"><button class="btn pri" id="kgo" style="padding:12px 18px">Найти</button></div>
+<div id="kres" style="margin-top:12px;max-height:360px;overflow:auto"></div>
+<div style="text-align:right;margin-top:14px"><button class="btn sec" onclick="kdlg.close()">Закрыть</button></div></dialog>
+<dialog id="sub_dlg"><h2 style="font-family:Onest;font-size:22px">Заявка сформирована</h2>
+<p style="margin-top:10px;color:#2b3a52;line-height:1.5">В таблицу эквивалентности вошли модели:</p><ul id="sublist" style="margin-top:6px;padding-left:20px"></ul>
+<p style="margin-top:12px;color:var(--mut);font-size:13.5px;line-height:1.45">Вектор сам ничего никуда не отправляет. Скачайте таблицу, проверьте её и приложите к заявке на закупку.</p>
+<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px"><button class="btn sec" onclick="sub_dlg.close()">Закрыть</button><a class="btn sec" id="subform" href="#">Word</a><a class="btn pri" id="subpdf" href="#">Скачать PDF</a></div></dialog>
+<script>
+const API=(window.VEKTOR_API||"")+"/api";
+const $=s=>document.querySelector(s);const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const NAMES={"gemma4:12b":"Gemma 4 12B · локально","qwen2.5:14b":"Qwen 2.5 14B · локально","gemma4:e4b":"Gemma 4 E4B · локально","qwen3.5:9b":"Qwen 3.5 9B · локально","cloudru-gigachat4":"GigaChat 4 · Cloud.ru"};
+let LAST=null,P=null,MODE="find",T0=0;
+// The LLM is chosen by the administrator on the server (env VEKTOR_LLM); users do not pick it.
+
+const dz=$("#dz"),fi=$("#file");
+dz.onclick=()=>fi.click();fi.onchange=()=>fi.files[0]&&parse(fi.files[0]);
+dz.ondragover=e=>{e.preventDefault();dz.classList.add("over")};dz.ondragleave=()=>dz.classList.remove("over");
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove("over");e.dataTransfer.files[0]&&parse(e.dataTransfer.files[0])};
+
+const OPS={">=":"≥ ","<=":"≤ ",">":"> ","<":"< ","=":"","scale_min":"не ниже ","bool":"","eq":"","all_of":""};
+function reqText(r){return (OPS[r.op]||"")+(r.op==="all_of"?r.values.join("; "):(r.values||[]).join(", "))}
+function parseReq(t){t=t.trim();let m;
+ if(m=t.match(/^(≥|>=|не менее)\s*(.+)$/i))return[">=",[m[2]]];if(m=t.match(/^(≤|<=|не более)\s*(.+)$/i))return["<=",[m[2]]];
+ if(m=t.match(/^не ниже\s+(.+)$/i))return["scale_min",[m[1]]];if(/^(да|нет)$/i.test(t))return["bool",[t[0].toUpperCase()+t.slice(1).toLowerCase()]];
+ if(t.includes(";"))return["all_of",t.split(";").map(x=>x.trim()).filter(Boolean)];return["eq",[t]]}
+// Validation rules for the loaded ТЗ: each returns null or {text, fix?:[label, fn]}. Any finding blocks the search. Add new rules here.
+const KTRU_RE=/^\d{2}\.\d{2}\.\d{2}\.\d{3}-\d{8}$/;
+function dupKeys(p){const seen={},d=[];p.requirements.forEach((r,i)=>{const k=String(r.name||"").trim().toLowerCase();if(k&&seen[k])d.push(i);seen[k]=1});return d}
+function short(list){return list.slice(0,3).map(x=>"«"+esc(String(x).slice(0,40))+"»").join(", ")+(list.length>3?` и ещё ${list.length-3}`:"")}
+const RULES=[
+ p=>p.requirements.length<2?{text:`ТЗ не принимается: в нём ${p.requirements.length} ${plural(p.requirements.length,["параметр","параметра","параметров"])}, а нужно минимум 2. Добавьте параметры вручную или загрузите другой файл.`}:null,
+ p=>!String(p.product||"").trim()||/^(товар|наименование|без названия)$/i.test(String(p.product).trim())?{text:"Не указано, какой товар закупается. Впишите его название в поле «Товар» выше."}:null,
+ p=>!String(p.ktru||"").trim()?{soft:true,text:"Код КТРУ не найден. Можно искать и без него, но российского производителя Вектор проверит только по названию. Код можно выбрать в каталоге.",fix:["Подобрать код",()=>ktruPick()]}:(!KTRU_RE.test(String(p.ktru).trim())?{text:"Код КТРУ выглядит неверно. Формат: 26.20.18.000-00000069."}:null),
+ p=>{const e=p.requirements.map((r,i)=>(!String(r.name||"").trim()||!(r.values||[]).join("").trim())?i+1:0).filter(Boolean);return e.length?{text:`Не заполнены название или требование в ${plural(e.length,["строке","строках","строках"])} № ${e.slice(0,8).join(", ")}${e.length>8?"…":""}.`}:null},
+ p=>{const d=dupKeys(p);return d.length?{text:`${d.length===1?"Повторяется":"Повторяются"} ${d.length} ${plural(d.length,["параметр","параметра","параметров"])}: ${short(d.map(i=>p.requirements[i].name))}. Возможно, в файле несколько листов с одним и тем же ТЗ.`,fix:["Удалить повторы",()=>{const del=new Set(dupKeys(P));P.requirements=P.requirements.filter((r,i)=>!del.has(i));renderReqs()}]}:null}];
+let HIDDEN=new Set();
+function validate(){if(!P)return;const all=RULES.map(f=>f(P)).filter(Boolean);const hard=all.filter(r=>!r.soft);const res=all.filter(r=>!HIDDEN.has(r.text.slice(0,40)));
+ const v=$("#val");v.innerHTML="";res.forEach(r=>{const d=document.createElement("div");d.className="warn"+(r.soft?" soft":"");d.style.marginTop="6px";d.style.display="flex";d.style.gap="12px";d.style.alignItems="center";d.style.justifyContent="space-between";
+  d.innerHTML=`<span>⚠ ${r.text}</span>`;const x=document.createElement("button");x.className="wx";x.title="Скрыть";x.textContent="✕";x.onclick=()=>{HIDDEN.add(r.text.slice(0,40));validate()};
+  if(r.fix){const bt=document.createElement("button");bt.className="btn sec";bt.style.cssText="padding:8px 14px;font-size:14px;flex:none";bt.textContent=r.fix[0];bt.onclick=r.fix[1];d.appendChild(bt)}d.appendChild(x);v.appendChild(d)});
+ v.classList.toggle("hide",!res.length);$("#go").disabled=false;$("#go").classList.toggle("blocked",hard.length>0);
+ $("#go").title=hard.length?"Сначала исправьте замечания":"";
+ $("#go").textContent=hard.length?`Исправьте замечания: ${hard.length}`:"Найти эквиваленты";
+
+ $("#pmeta").textContent=P.requirements.length+" "+plural(P.requirements.length,["параметр","параметра","параметров"]);
+ $("#iprod").classList.toggle("bad",!!RULES[1](P));$("#iktru").classList.toggle("bad",!!RULES[2](P))}
+function grow(t){t.style.height="auto";t.style.height=t.scrollHeight+2+"px"}
+function renderReqs(newIdx){const tb=$("#rqb");tb.innerHTML="";P.requirements.forEach((r,i)=>{const tr=document.createElement("tr");if(i===newIdx)tr.className="new";
+ tr.innerHTML=`<td class="i">${i+1}</td><td><textarea rows="1" data-k="name" placeholder="Например: Скорость печати">${esc(r.name)}</textarea></td><td><textarea rows="1" data-k="req" placeholder="≥ 40 · Да · A4">${esc(reqText(r))}</textarea></td><td><input value="${esc(r.unit||"")}" data-k="unit" placeholder=""></td><td><button class="del" title="Удалить параметр">✕</button></td>`;
+ tr.querySelectorAll("input,textarea").forEach(inp=>{inp.oninput=()=>{const k=inp.dataset.k;if(k==="req"){const[o,v]=parseReq(inp.value);r.op=o;r.values=v}else r[k]=inp.value;if(inp.tagName==="TEXTAREA")grow(inp);validate()};
+  if(inp.tagName==="TEXTAREA")inp.onkeydown=e=>{if(e.key==="Enter")e.preventDefault()}});
+ tr.querySelector(".del").onclick=()=>{P.requirements.splice(i,1);renderReqs()};tb.appendChild(tr)});
+ requestAnimationFrame(()=>tb.querySelectorAll("textarea").forEach(grow));validate()}
+$("#radd").onclick=()=>{P.requirements.push({id:"u"+Date.now(),name:"",op:"eq",values:[""],unit:"",src:"добавлено"});renderReqs(P.requirements.length-1);const t=$("#rqb tr:last-child textarea");t.scrollIntoView({block:"center",behavior:"smooth"});t.focus()};
+function screen(n){["start","params","res"].forEach(x=>$("#"+x).classList.toggle("hide",x!==n));$("#foot").classList.toggle("hide",n!=="res");window.scrollTo({top:0})}
+$("#iprod").oninput=e=>{P.product=e.target.value;$("#aprod").classList.add("hide");validate()};$("#iktru").oninput=e=>{P.ktru=e.target.value.trim();$("#aktru").classList.add("hide");validate()};
+$("#pback").onclick=()=>{fi.value="";$("#fname").textContent="Загрузите техническое задание";$("#fsub").textContent="Перетащите файл сюда или нажмите · Word, Excel, PDF";$("#fok").classList.add("hide");screen("start")};
+async function autofill(){const gen=!String(P.product||"").trim()||/^(товар|наименование|без названия)$/i.test(String(P.product).trim());
+ const sel=$("#ktrusel");sel.classList.add("hide");$("#aprod").classList.add("hide");$("#aktru").classList.add("hide");
+ if(!gen&&String(P.ktru||"").trim())return;
+ $("#iktru").placeholder="Подбираю код…";if(gen)$("#iprod").placeholder="Подбираю название…";
+ try{const r=await (await fetch(API+"/suggest",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product:gen?"":P.product,requirements:P.requirements.map(x=>({name:x.name}))})})).json();
+  if(gen&&r.product&&!String(P.product||"").trim().replace(/^(товар|наименование|без названия)$/i,"")){P.product=r.product;$("#iprod").value=r.product;$("#aprod").classList.remove("hide")}
+  if(!String(P.ktru||"").trim()&&(r.ktru||[]).length){P.ktru=r.ktru[0].code;$("#iktru").value=P.ktru;$("#aktru").classList.remove("hide");
+   sel.innerHTML=r.ktru.map(o=>`<option value="${esc(o.code)}">${esc(o.code)} · ${esc(o.name||"")}</option>`).join("")+`<option value="">Другой код: введу сам</option>`;sel.value=P.ktru;sel.classList.remove("hide")}
+ }catch(e){}
+ $("#iktru").placeholder="Например: 26.20.18.000-00000069";$("#iprod").placeholder="Например: Многофункциональное устройство";validate()}
+$("#ktrusel").onchange=e=>{const v=e.target.value;if(v){P.ktru=v;$("#iktru").value=v}else{$("#iktru").value="";P.ktru="";$("#iktru").focus()}$("#aktru").classList.add("hide");validate()};
+function loadP(p){P=p;HIDDEN=new Set();setTimeout(autofill,0);$("#iprod").value=P.product||"";$("#iktru").value=P.ktru||"";$("#fsub").textContent=P.requirements.length+" требований";$("#fok").classList.remove("hide");renderReqs();screen("params")}
+function err(t){const e=$("#err");e.textContent=t;e.classList.toggle("hide",!t)}
+async function parse(f){$("#perr").classList.add("hide");$("#fname").textContent=f.name;$("#fext").textContent=(f.name.split(".").pop()||"").toUpperCase().slice(0,4);$("#fsub").textContent="Разбираю…";$("#fok").classList.add("hide");
+ const fd=new FormData();fd.append("file",f);const r=await fetch(API+"/parse",{method:"POST",body:fd});
+ if(!r.ok){$("#fsub").textContent="Не удалось разобрать файл";const e=$("#perr");e.textContent=await r.text();e.classList.remove("hide");return}
+ loadP(await r.json())}
+$("#go").onclick=async()=>{if(!P)return;if($("#go").classList.contains("blocked")){HIDDEN.clear();validate();$("#val").scrollIntoView({block:"nearest"});return}err("");P.requirements.forEach((r,i)=>r.id="r"+String(i+1).padStart(2,"0"));
+ const models=[];
+ const r=await fetch(API+"/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:MODE,product:P.product,ktru:P.ktru,requirements:P.requirements,models,tz_id:P.tz_id,})});
+ if(!r.ok){let t=await r.text();try{t=JSON.parse(t).detail||t}catch(e){}err(typeof t==="string"?t:"Не удалось запустить поиск");return}const {id}=await r.json();history.replaceState(null,"","#"+id);watch(id)};
+function busy(on){$("#go").classList.toggle("hide",on);$("#prog").classList.toggle("hide",!on);document.querySelectorAll(".ptbl,#pback").forEach(x=>{x.style.opacity=on?.45:1;x.style.pointerEvents=on?"none":""})}
+function progress(j){if(j.queue){$("#ptitle").textContent="Вы в очереди";$("#ppct").textContent="";$("#pbar").style.width="2%";
+  $("#pstep").textContent=`Перед вами ${j.queue} ${plural(j.queue,["проверка","проверки","проверок"])}. Проверки идут по одной, ваша начнётся сама.`;return}
+ const log=j.log||[];const el=(Date.now()/1000-j.started);let pct=Math.min(92,el/200*100),step="Ищу кандидатов";
+ const cand=log.find(l=>l.startsWith("Кандидаты:"));const n=cand?cand.split(",").length:(j.models||[]).length||7;
+ const done=log.filter(l=>/найдено страниц/.test(l)).length;
+ if(done){step="Читаю сайты производителей · "+Math.min(done,n)+" из "+n;pct=Math.max(pct,15+70*Math.min(done,n)/n)}
+ if(log.some(l=>/второй заход|критик/.test(l))){step="Сверяю с ТЗ и проверяю цитаты"}
+ $("#ptitle").textContent=`Идёт проверка${n?" "+n+" "+plural(n,["модели","моделей","моделей"]):""}…`;$("#ppct").textContent=Math.round(pct)+"%";$("#pbar").style.width=pct+"%";$("#pstep").textContent=step+" · обычно 3-4 минуты"}
+function plural(n,f){n=Math.abs(n)%100;const n1=n%10;return n>10&&n<20?f[2]:n1>1&&n1<5?f[1]:n1==1?f[0]:f[2]}
+function ktruPick(){$("#kq").value=P&&P.product||"";$("#kres").innerHTML="";kdlg.showModal();if($("#kq").value)ktruFind()}
+async function ktruFind(){const q=$("#kq").value.trim();if(!q)return;$("#kres").innerHTML='<div style="color:var(--mut);padding:10px">Ищу…</div>';
+ try{const r=await (await fetch(API+"/ktru?q="+encodeURIComponent(q))).json();
+  $("#kres").innerHTML=(r.items||[]).length?r.items.map(o=>`<button class="kopt" data-c="${esc(o.code)}"><b>${esc(o.code)}</b><span>${esc(o.name||"")}</span></button>`).join(""):'<div style="color:var(--mut);padding:10px">Ничего не нашлось. Попробуйте другое слово или впишите код вручную.</div>';
+  document.querySelectorAll(".kopt").forEach(b=>b.onclick=()=>{P.ktru=b.dataset.c;$("#iktru").value=P.ktru;$("#aktru").classList.add("hide");kdlg.close();validate()})}
+ catch(e){$("#kres").innerHTML='<div style="color:var(--no);padding:10px">Поиск недоступен, впишите код вручную.</div>'}}
+$("#kgo").onclick=ktruFind;$("#kq").onkeydown=e=>{if(e.key==="Enter")ktruFind()};
+let JOB=null;
+$("#cancel").onclick=async()=>{if(!JOB)return;$("#cancel").disabled=true;$("#cancel").textContent="Отменяю…";try{await fetch(API+"/job/"+JOB+"/cancel",{method:"POST"})}catch(e){}};
+async function watch(id){JOB=id;$("#cancel").disabled=false;$("#cancel").textContent="Отменить";busy(true);const tick=async()=>{let j;try{j=await (await fetch(API+"/job/"+id)).json()}catch(e){setTimeout(tick,4000);return}
+ if(j.status==="running"){progress(j);setTimeout(tick,2500);return}
+ $("#pbar").style.width="100%";$("#ppct").textContent="100%";
+ setTimeout(()=>{busy(false);if(j.status==="cancelled"){history.replaceState(null,"",location.pathname);if(!P)loadP({product:j.product,ktru:j.ktru,requirements:j.requirements||[],tz_id:j.tz_id});screen("params");err("Поиск отменён. Можно поправить параметры и запустить снова.");return}if(j.status==="error"){err("Ошибка: "+(j.error||"").split("\n")[0]);return}show(j)},400)};tick()}
+const ST={ok:["p-ok","соответствует"],fail:["p-no","не соответствует"],no_data:["p-nd","уточнить"],supply:["p-sp","поставщик"]};
+function sub(m){if(m.russian){const no=(m.ru_source||"").match(/№\s*(\d+)/);return "Россия"+(no?" · реестр Минпромторга № "+no[1]:"")}
+ return esc(m.country||m.manufacturer||"")+((m.ru_source||"").startsWith("нет в")&&/росси/i.test(m.country||"")?" · нет в реестре":"")}
+function gap(m){const f=m.verdicts.find(v=>v.status==="fail");return f?`${esc(f.name)}: ${esc(f.found)}, нужно ${esc(f.required)}`:"-"}
+function detail(m){return `<table class="dt"><tr><th>Характеристика</th><th>Требование</th><th>У модели</th><th>Итог</th><th>Источник</th></tr>`+
+ m.verdicts.map(v=>{const [c,t]=ST[v.status]||["p-nd",v.status];let host="";try{host=v.url?new URL(v.url).hostname.replace("www.",""):""}catch(e){}
+ return `<tr><td>${esc(v.name)}</td><td style="white-space:nowrap">${esc(v.required)}</td><td>${esc(v.found||"-")}</td><td><span class="pill ${c}">${t}</span>${v.reason&&v.status!=="ok"?`<div class="q" style="border:0;padding:0">${esc(v.reason)}</div>`:""}</td>
+ <td>${v.url?`<a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(host)}</a>${v.source?` <span style="color:var(--mut)">· ${esc(v.source)}</span>`:""}${v.quote?`<div class="q">«${esc(v.quote)}»</div>`:""}`:""}</td></tr>`}).join("")+`</table>`}
+function show(j){const find=j.mode==="find";const picked=(j.picked||[]).map(x=>x.model);
+ const rows=[...(j.results||[])].sort((a,b)=>(picked.includes(b.model)-picked.includes(a.model))||(a.summary.fail-b.summary.fail)||(b.summary.ok-a.summary.ok));
+ const okN=find?picked.length:rows.filter(r=>!r.summary.fail).length;const ruN=find?(j.picked||[]).filter(x=>x.russian).length:rows.filter(r=>!r.summary.fail&&r.russian).length;
+ const good=find?j.enough:okN>0;
+ const vtext=find?(good?`Подходят ${okN} ${plural(okN,["модель","модели","моделей"])}, из них ${ruN} ${plural(ruN,["российская","российские","российских"])}. Можно подавать.`
+   :okN?`Подходит ${okN} ${plural(okN,["модель","модели","моделей"])}, но нужно ≥ 2 производителя и ≥ 1 российский.`:"Под ТЗ не подошла ни одна модель.")
+   :`Без несоответствий: ${okN} из ${rows.length}.`;
+ LAST=j;const canSubmit=find&&j.enough;
+ const why=!find?"Это режим проверки своих моделей, заявка подаётся из режима «Найти подходящие модели»":!picked.length?"Нет подходящих моделей":picked.length<2?"Нужно минимум 2 эквивалента разных производителей":"Нужна хотя бы 1 российская модель";
+ let h=`<button class="btn sec" id="back" style="padding:9px 14px;font-size:14px;margin-bottom:14px">← Изменить параметры</button><div class="head"><div><div class="lbl">${esc(j.product)} · ${j.ktru?"КТРУ "+esc(j.ktru):"КТРУ не указан"}</div><h1 style="font-size:34px;margin-top:6px">Результат</h1></div>
+ <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn sec" href="${API}/job/${j.id}/matrix.xlsx">Матрица</a><a class="btn sec" href="${API}/job/${j.id}/report.docx">Отчёт</a>${find?`<details class="dl"><summary class="btn sec">Таблица эквивалентности ▾</summary><div class="dlm glass"><a href="${API}/job/${j.id}/form.docx">Word (.docx)<small>можно редактировать</small></a><a href="${API}/job/${j.id}/form.pdf">PDF<small>для печати и отправки</small></a></div></details>`:""}<button class="btn pri" id="submit" ${canSubmit?"":`aria-disabled="true"`} title="${canSubmit?"":esc(why)}">Подать заявку</button></div></div>
+ ${canSubmit?"":`<div class="note" style="text-align:right;margin-top:8px">${esc(why)}.</div>`}
+ ${j.ktru?"":`<div class="verdict bad" style="margin-top:14px;padding:12px 18px"><div class="vi">!</div><div style="font-size:15px"><b>Код КТРУ не указан.</b> Поиск выполнен без него, российские производители проверены только по названию. Перед подачей заявки укажите КТРУ: «← Изменить параметры».</div></div>`}
+ <div class="verdict ${good?"good":"bad"}"><div class="vi">${good?"✓":"!"}</div><div style="font-weight:600;font-size:17px">${vtext}</div></div>
+ <div class="glass tbl"><table><tr><th>Модель</th><th>Итог</th><th style="text-align:center">✓ Есть</th><th style="text-align:center">✗ Нет</th><th style="text-align:center">? Уточнить</th><th>Главное расхождение</th><th></th></tr>`;
+ rows.forEach((m,i)=>{const s=m.summary;const pk=find?picked.includes(m.model):!s.fail;
+  h+=`<tr class="${pk?"pick":""}"><td class="n">${esc(m.model)}${m.russian?'<span class="ru" title="'+esc(m.ru_source||"")+'"></span>':""}<small>${sub(m)}</small></td>
+  <td>${s.fail?'<span class="pill p-no">Не подходит</span>':(pk?'<span class="pill p-ok">Подходит</span>':'<span class="pill p-nd">Уточнить</span>')}</td>
+  <td class="num" style="color:var(--ok)">${s.ok}</td><td class="num" style="color:${s.fail?"var(--no)":"var(--mut)"}">${s.fail}</td><td class="num">${s.no_data}</td>
+  <td>${gap(m)}</td><td class="more" data-i="${i}">Подробнее</td></tr><tr class="det hide" id="d${i}"><td colspan="7">${detail(m)}</td></tr>`});
+ h+=`</table></div>`;
+ if(j.blockers&&j.blockers.length){const b=j.blockers[0];h+=`<div class="note">Чаще всего отсекает требование <b>«${esc(b.name)} ${esc(b.required)}»</b> (${b.models.length} из ${rows.length} ${plural(rows.length,["модели","моделей","моделей"])})</div>`}
+ $("#res").innerHTML=h;screen("res");
+ $("#back").onclick=()=>{if(!P||P.tz_id!==j.tz_id)loadP({product:j.product,ktru:j.ktru,requirements:JSON.parse(JSON.stringify(j.requirements||[])),tz_id:j.tz_id,method:""});
+  history.replaceState(null,"",location.pathname);busy(false);screen("params")};
+ const sb=$("#submit");if(sb&&canSubmit)sb.onclick=()=>{$("#sublist").innerHTML=(j.picked||[]).map(x=>`<li><b>${esc(x.model)}</b>${x.russian?' <span class="ru"></span>':""}</li>`).join("");$("#subform").href=`${API}/job/${j.id}/form.docx`;$("#subpdf").href=`${API}/job/${j.id}/form.pdf`;sub_dlg.showModal()};
+ document.addEventListener("click",e=>{document.querySelectorAll("details.dl[open]").forEach(d=>{if(!d.contains(e.target))d.open=false})});
+ document.querySelectorAll(".more").forEach(a=>a.onclick=()=>{const d=$("#d"+a.dataset.i);d.classList.toggle("hide");a.textContent=d.classList.contains("hide")?"Подробнее":"Свернуть"});
+ const sec=Math.round((j.finished||0)-(j.started||0));const tok=j.tokens?j.tokens.in+j.tokens.out:0;
+ $("#ftech").textContent=`${NAMES[j.llm_used]||j.llm_used||""} · ${Math.floor(sec/60)} мин ${sec%60} с · ${Math.round(tok/1000)} тыс. токенов`;$("#foot").classList.remove("hide");window.scrollTo({top:0,behavior:"smooth"})}
+function reset(){history.replaceState(null,"",location.pathname);busy(false);screen("start")}
+if(location.hash.length>2){const id=location.hash.slice(1);fetch(API+"/job/"+id).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;if(j.status==="running"){loadP({product:j.product,ktru:j.ktru,requirements:j.requirements||[],tz_id:j.tz_id});watch(id)}else show(j)})}
+</script></body></html>

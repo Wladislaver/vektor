@@ -1,0 +1,20 @@
+[Unit]
+Description=Vektor (equivalents for public procurement), hackathon 12.2026
+After=network-online.target ollama.service
+Wants=ollama.service
+
+[Service]
+WorkingDirectory=/root/ai-intensive-2026-12/app
+Environment=HTTPS_PROXY=http://127.0.0.1:18080
+Environment=NO_PROXY=localhost,127.0.0.1,llm.api.cloud.yandex.net,searchapi.api.cloud.yandex.net,ngw.devices.sberbank.ru,gigachat.devices.sberbank.ru,foundation-models.api.cloud.ru
+Environment=LLM_BACKEND=ollama
+Environment=VEKTOR_LLM=gemma4:12b
+Environment=OLLAMA_MODEL=gemma4:12b
+Environment=LLM_PARALLEL=2
+EnvironmentFile=-/root/ai-intensive-2026-12/app/.gigachat.env
+ExecStart=/root/ai-intensive-2026-12/venv/bin/uvicorn equiv.main:app --host 127.0.0.1 --port 3030 --workers 1
+Restart=always
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target

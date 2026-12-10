@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вектор: эквиваленты для госзакупок</title>
+<style>
+:root{--ink:#10223a;--mut:#5b6b80;--line:#d9e3ee;--bg:#f6f9fc;--acc:#1f6feb;--ok:#0f7b4a;--okb:#dcf5e8;--no:#b42318;--nob:#fde4e1;--nd:#6b7280;--ndb:#eceef1}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#0f2747;color:#fff;padding:18px 24px}header b{font-size:22px;letter-spacing:.5px}header span{opacity:.8;margin-left:10px}
+main{max-width:1180px;margin:0 auto;padding:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+h2{font-size:18px;margin:0 0 10px}.step{display:inline-block;background:var(--acc);color:#fff;border-radius:99px;width:24px;height:24px;text-align:center;font-size:13px;line-height:24px;margin-right:8px}
+button{font:inherit;border:0;border-radius:8px;padding:10px 16px;background:var(--acc);color:#fff;cursor:pointer}button.sec{background:#e8eef6;color:var(--ink)}button:disabled{opacity:.5;cursor:wait}
+input[type=text],textarea{font:inherit;width:100%;border:1px solid var(--line);border-radius:8px;padding:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600;font-size:13px}
+td input{border:1px solid transparent;background:transparent;width:100%;font:inherit;padding:3px}td input:focus{border-color:var(--line);background:#fff}
+.ok{background:var(--okb);color:var(--ok)}.fail{background:var(--nob);color:var(--no)}.no_data{background:var(--ndb);color:var(--nd)}.supply{background:#e8f0fe;color:#1a4fa0}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.ru{background:#e7eefc;color:#1d4ed8}.muted{color:var(--mut);font-size:13px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.model{border:1px solid var(--line);border-radius:10px;margin:10px 0}.model summary{padding:10px 14px;cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.model .body{padding:0 14px 12px;overflow-x:auto}.banner{padding:12px 14px;border-radius:10px;margin:10px 0}
+a{color:var(--acc)}.q{font-size:12px;color:var(--mut)}.hide{display:none}.spin{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes s{to{transform:rotate(360deg)}}
+</style></head><body>
+<header><b>ВЕКТОР</b><span>подбор и проверка эквивалентов по ТЗ госзакупки</span></header>
+<main>
+<div class="card"><h2><span class="step">1</span>Загрузите ТЗ</h2>
+<p class="muted">Word, Excel или PDF с таблицей характеристик (форма КТРУ / таблица эквивалентности). Сайт госзакупок не нужен.</p>
+<div class="row"><input type="file" id="file" accept=".docx,.xlsx,.pdf"><button id="bparse">Разобрать</button><span id="pstat" class="muted"></span></div></div>
+
+<div class="card hide" id="sreq"><h2><span class="step">2</span>Проверьте требования</h2>
+<p class="muted" id="pmeta"></p>
+<div style="overflow-x:auto"><table id="treq"><thead><tr><th>#</th><th>Характеристика</th><th>Требование</th><th>Ед.</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="row" style="margin-top:10px"><button class="sec" id="badd">+ Добавить требование</button><span class="muted">Можно исправить любую строку. Формат требования: «≥ 40», «≤ 7», «Да», «не ниже A++», значения через «;» для «все из».</span></div></div>
+
+<div class="card hide" id="smode"><h2><span class="step">3</span>Что сделать</h2>
+<div class="grid"><div><b>Найди подходящие</b><p class="muted">Система подберёт модели разных производителей (минимум 2, хотя бы 1 российскую), проверит каждую по всем строкам и заполнит таблицу эквивалентности.</p>
+<input type="text" id="extra" placeholder="Необязательно: свои кандидаты через запятую, например Катюша M348, Pantum M7310DW"><br><br><button id="bfind">Найти подходящие</button></div>
+<div><b>Проверь эквиваленты</b><p class="muted">Модели из таблицы заказчика: по каждой строке вердикт с причиной, ссылкой и цитатой.</p>
+<input type="text" id="models" placeholder="Модели через запятую, например Pantum M7310DW, Kyocera ECOSYS M3145dn"><br><br><button id="bcheck">Проверить</button></div></div>
+<div class="row" style="margin-top:12px"><span class="muted">Модель для извлечения:</span><select id="llm" style="font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)">
+<option value="gemma4:12b" selected>Gemma 4 12B (локально, V100, рекомендуемая)</option><option value="qwen2.5:14b">Qwen 2.5 14B (локально, V100)</option><option value="gemma4:e4b">Gemma 4 E4B (локально, быстрая)</option><option value="yandexgpt">YandexGPT Pro (облако)</option><option value="yandexgpt-lite">YandexGPT Lite (облако)</option><option value="cloudru-gigachat4">GigaChat 4 708B (Cloud.ru)</option><option value="gigachat">GigaChat 2 Lite (облако Сбер)</option><option value="gigachat-pro">GigaChat 2 Pro (облако Сбер)</option><option value="gigachat-max">GigaChat 2 Max (облако Сбер)</option></select></div>
+<p id="rstat" class="muted"></p></div>
+
+<div class="card hide" id="sres"><h2><span class="step">4</span>Результат</h2><div id="res"></div>
+<div class="row" id="dl" style="margin-top:12px"></div></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);let P=null,JOB=null;
+const OPS={">=":"≥ ","<=":"≤ ",">":"> ","<":"< ","=":"","scale_min":"не ниже ","bool":"","eq":"","all_of":""};
+function reqText(r){return (OPS[r.op]||"")+(r.op==="all_of"?r.values.join("; "):r.values.join(", "))}
+function parseReq(t){t=t.trim();let m;
+ if(m=t.match(/^(≥|>=|не менее)\s*(.+)$/i))return[">=",[m[2]]];if(m=t.match(/^(≤|<=|не более)\s*(.+)$/i))return["<=",[m[2]]];
+ if(m=t.match(/^не ниже\s+(.+)$/i))return["scale_min",[m[1]]];if(/^(да|нет)$/i.test(t))return["bool",[t[0].toUpperCase()+t.slice(1).toLowerCase()]];
+ if(t.includes(";"))return["all_of",t.split(";").map(x=>x.trim()).filter(Boolean)];return["eq",[t]]}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function renderReqs(){const tb=$("#treq tbody");tb.innerHTML="";P.requirements.forEach((r,i)=>{const tr=document.createElement("tr");
+ tr.innerHTML=`<td class="muted">${i+1}</td><td><input value="${esc(r.name)}" data-k="name"></td><td><input value="${esc(reqText(r))}" data-k="req"></td><td><input value="${esc(r.unit)}" data-k="unit" style="width:90px"></td><td><button class="sec" title="Удалить">✕</button></td>`;
+ tr.querySelectorAll("input").forEach(inp=>inp.onchange=()=>{const k=inp.dataset.k;if(k==="req"){const[o,v]=parseReq(inp.value);r.op=o;r.values=v}else r[k]=inp.value});
+ tr.querySelector("button").onclick=()=>{P.requirements.splice(i,1);renderReqs()};tb.appendChild(tr)})}
+$("#badd").onclick=()=>{P.requirements.push({id:"u"+Date.now(),name:"Новая характеристика",op:"bool",values:["Да"],unit:"",src:"добавлено"});renderReqs()};
+$("#bparse").onclick=async()=>{const f=$("#file").files[0];if(!f){alert("Выберите файл");return}
+ $("#pstat").textContent="Разбираю...";const fd=new FormData();fd.append("file",f);const r=await fetch("/api/parse",{method:"POST",body:fd});
+ if(!r.ok){$("#pstat").textContent="Ошибка: "+(await r.text());return}P=await r.json();
+ $("#pstat").textContent=`Готово: ${P.requirements.length} требований`;$("#pmeta").textContent=`Товар: ${P.product}. КТРУ: ${P.ktru||"не указан"}. Способ разбора: ${P.method}.`;
+ renderReqs();$("#sreq").classList.remove("hide");$("#smode").classList.remove("hide")};
+async function run(mode){P.requirements.forEach((r,i)=>r.id="r"+String(i+1).padStart(2,"0"));
+ const models=(mode==="check"?$("#models").value:$("#extra").value).split(",").map(s=>s.trim()).filter(Boolean);
+ if(mode==="check"&&!models.length){alert("Введите модели");return}
+ ["#bfind","#bcheck"].forEach(b=>$(b).disabled=true);const btn=mode==="find"?$("#bfind"):$("#bcheck");const old=btn.textContent;btn.innerHTML='<span class="spin"></span>Работаю...';
+ const r=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode,product:P.product,ktru:P.ktru,requirements:P.requirements,models,tz_id:P.tz_id,llm:$("#llm").value})});
+ const {id}=await r.json();JOB=id;const t0=Date.now();
+ const poll=async()=>{const j=await (await fetch("/api/job/"+id)).json();$("#rstat").textContent=`Идёт поиск и проверка по белому списку источников... ${Math.round((Date.now()-t0)/1000)} с`;
+  if(j.status==="running"){setTimeout(poll,3000);return}["#bfind","#bcheck"].forEach(b=>$(b).disabled=false);btn.textContent=old;
+  if(j.status==="error"){$("#rstat").textContent="Ошибка: "+j.error;return}$("#rstat").textContent=`Готово за ${Math.round(j.finished-j.started)} с · модель ${j.llm_used||""} · токенов ${j.tokens?j.tokens.in+j.tokens.out:"-"}`;renderRes(j)};poll()}
+$("#bfind").onclick=()=>run("find");$("#bcheck").onclick=()=>run("check");
+const ST={ok:"соответствует",fail:"не соответствует",no_data:"нет данных",supply:"обеспечивает поставщик"};
+function modelBlock(m,open){const s=m.summary;const cls=s.fail?"fail":(s.no_data?"no_data":"ok");
+ const rows=m.verdicts.map(v=>`<tr><td>${esc(v.name)}</td><td>${esc(v.required)}</td><td>${esc(v.found||"-")}</td><td class="${v.status}"><b>${ST[v.status]}</b>${v.reason?"<br>"+esc(v.reason):""}</td><td>${v.url?`<a href="${esc(v.url)}" target="_blank">${esc(v.source||"источник")}</a><div class="q">«${esc(v.quote)}»</div>`:""}</td></tr>`).join("");
+ return `<details class="model" ${open?"open":""}><summary><b>${esc(m.model)}</b>${m.russian?`<span class="pill ru" title="${esc(m.ru_source||"")}">РФ</span>`:""}<span class="pill ${cls}">${esc(s.verdict)}</span><span class="muted">✓ ${s.ok} · ✗ ${s.fail} · ? ${s.no_data}${s.supply?" · 📦 "+s.supply:""}${m.manufacturer?" · "+esc(m.manufacturer):""}${m.country?", "+esc(m.country):""}</span></summary>
+ <div class="body"><table><thead><tr><th>Характеристика</th><th>Требование</th><th>У модели</th><th>Вердикт</th><th>Источник и цитата</th></tr></thead><tbody>${rows}</tbody></table></div></details>`}
+function renderRes(j){let h="";
+ if(j.mode==="find"){const p=j.picked||[];
+  h+=j.enough?`<div class="banner ok"><b>Подходят ${p.length} модели разных производителей, есть российская.</b> Таблицу эквивалентности можно подавать.</div>`
+   :`<div class="banner fail"><b>${p.length?"Подходящих меньше 2 или нет российской":"Под ТЗ не подходит ни одна проверенная модель"}.</b> ${p.length?"Подходят: "+p.map(x=>esc(x.model)).join(", ")+".":""}</div>`;
+  if(j.blockers&&j.blockers.length){h+=`<div class="card" style="background:#fffaf0"><b>Почти подходит: что мешает</b><ul>`+j.blockers.map(b=>`<li><b>${esc(b.name)}</b> (требуется ${esc(b.required)}) отсекает ${b.models.length}: ${b.models.map(esc).join("; ")}</li>`).join("")+`</ul><p class="muted">Кандидат на корректировку ТЗ: если смягчить это требование, подойдут модели из списка.</p></div>`}
+  h+=`<p class="muted">Проверено кандидатов: ${(j.results||[]).length}. Строки «нет данных» нужно запросить у поставщика.</p>`;
+  const order=[...(j.picked||[])].map(x=>x.model);const rs=[...(j.results||[])].sort((a,b)=>(order.includes(b.model)-order.includes(a.model))||(a.summary.fail-b.summary.fail));
+  h+=rs.map((m,i)=>modelBlock(m,i===0)).join("")}
+ else{h+=(j.results||[]).map((m,i)=>modelBlock(m,true)).join("")}
+ $("#res").innerHTML=h;$("#sres").classList.remove("hide");
+ $("#dl").innerHTML=`<a href="/api/job/${j.id}/report.docx"><button>Отчёт Word</button></a><a href="/api/job/${j.id}/matrix.xlsx"><button class="sec">Матрица Excel</button></a>`+(j.mode==="find"?`<a href="/api/job/${j.id}/form.docx"><button class="sec">Таблица эквивалентности (их форма)</button></a>`:"");
+ $("#sres").scrollIntoView({behavior:"smooth"})}
+</script></body></html>
