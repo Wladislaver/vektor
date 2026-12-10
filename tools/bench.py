@@ -1,3 +1,4 @@
+# Замер скорости и качества моделей ИИ на эталоне.
 """Bench LLM backends on the same cached pages: time, rows confirmed, verdicts. Usage:
    LLM_BACKEND=ollama OLLAMA_MODEL=gemma4:e4b python -m tools.bench  (from app/)"""
 import json, os, sys, time
