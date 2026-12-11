@@ -164,6 +164,7 @@ dialog li{margin:8px 0;line-height:1.45}
  <button class="btn sec" id="pback" style="padding:9px 14px;font-size:14px">← Загрузить другой файл</button>
  <div class="head" style="margin-top:14px"><div><div class="lbl" id="pmeta"></div><h1 style="font-size:36px;margin-top:6px">Таблица параметров</h1>
   <div style="color:var(--mut);font-size:15px;margin-top:8px">Проверьте, что ИИ правильно прочитал ТЗ. Любое поле можно изменить, строку удалить или добавить.</div></div></div>
+ <div class="pinfo hide" id="posbox"><label style="flex:1 1 100%"><span>Позиция ТЗ <i class="auto" id="posnote"></i></span><select id="possel"></select></label></div>
  <div class="pinfo"><label><span>Товар <i class="auto hide" id="aprod">подобрано ИИ, проверьте</i></span><input id="iprod" placeholder="Например: Многофункциональное устройство"></label>
   <label style="flex:1 1 440px"><span>КТРУ <i class="auto hide" id="aktru">подобран автоматически, проверьте</i></span><div style="display:flex;gap:8px"><input id="iktru" placeholder="Например: 26.20.18.000-00000069" style="flex:0 0 250px;min-width:0"><select id="ktrusel" class="hide"></select></div></label></div>
  <div class="glass ptbl"><table id="rqt"><thead><tr><th style="width:56px">№</th><th>Параметр</th><th style="width:30%">Требование</th><th style="width:150px">Ед. изм.</th><th style="width:60px"></th></tr></thead><tbody id="rqb"></tbody></table>
@@ -267,7 +268,13 @@ async function autofill(){const gen=!String(P.product||"").trim()||/^(товар
  }catch(e){}
  $("#iktru").placeholder="Например: 26.20.18.000-00000069";$("#iprod").placeholder="Например: Многофункциональное устройство";validate()}
 $("#ktrusel").onchange=e=>{const v=e.target.value;if(v){P.ktru=v;$("#iktru").value=v}else{$("#iktru").value="";P.ktru="";$("#iktru").focus()}$("#aktru").classList.add("hide");validate()};
-function loadP(p){P=p;HIDDEN=new Set();setTimeout(autofill,0);$("#iprod").value=P.product||"";$("#iktru").value=P.ktru||"";$("#fsub").textContent=P.requirements.length+" требований";$("#fok").classList.remove("hide");renderReqs();screen("params")}
+function posFill(){const b=$("#posbox"),ps=P&&P.positions;if(!ps||ps.length<2){b.classList.add("hide");return}
+ $("#possel").innerHTML=ps.map((x,i)=>`<option value="${i}">${esc(x.n)}. ${esc(x.product)}${x.label?" · "+esc(x.label):""} (${x.requirements.length} пар.)</option>`).join("");
+ $("#possel").value=String(P.pos||0);$("#posnote").textContent=`в ТЗ ${ps.length} ${plural(ps.length,["позиция","позиции","позиций"])}, проверяется одна за раз`;b.classList.remove("hide")}
+function posSwitch(i){const ps=P.positions,cur=P.pos||0;ps[cur]={...ps[cur],product:$("#iprod").value,ktru:$("#iktru").value,requirements:P.requirements};
+ const x=ps[i];P.pos=i;P.product=x.product;P.ktru=x.ktru;P.requirements=JSON.parse(JSON.stringify(x.requirements));HIDDEN=new Set();
+ $("#iprod").value=P.product||"";$("#iktru").value=P.ktru||"";$("#fsub").textContent=P.requirements.length+" требований";renderReqs();err("")}
+function loadP(p){P=p;HIDDEN=new Set();setTimeout(autofill,0);$("#iprod").value=P.product||"";$("#iktru").value=P.ktru||"";$("#fsub").textContent=P.requirements.length+" требований";$("#fok").classList.remove("hide");posFill();renderReqs();screen("params")}
 function err(t){const e=$("#err");e.textContent=t;e.classList.toggle("hide",!t)}
 async function parse(f){$("#perr").classList.add("hide");$("#fname").textContent=f.name;$("#fext").textContent=(f.name.split(".").pop()||"").toUpperCase().slice(0,4);$("#fsub").textContent="Разбираю…";$("#fok").classList.add("hide");
  const fd=new FormData();fd.append("file",f);const r=await fetch(API+"/parse",{method:"POST",body:fd});
@@ -280,6 +287,7 @@ async function demo(){const b=$("#demo");if(b.disabled)return;b.disabled=true;
  catch(e){const x=$("#perr");x.textContent="Не удалось загрузить пример";x.classList.remove("hide")}
  finally{b.disabled=false}}
 $("#demo").onclick=demo;
+$("#possel").onchange=e=>posSwitch(+e.target.value);
 $("#go").onclick=async()=>{if(!P)return;if($("#go").classList.contains("blocked")){HIDDEN.clear();validate();$("#val").scrollIntoView({block:"nearest"});return}err("");P.requirements.forEach((r,i)=>r.id="r"+String(i+1).padStart(2,"0"));
  const models=[];
  const r=await fetch(API+"/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:MODE,product:P.product,ktru:P.ktru,requirements:P.requirements,models,tz_id:P.tz_id,})});

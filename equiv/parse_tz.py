@@ -219,21 +219,56 @@ def _finish(reqs):
 INSTR_RE = re.compile(r"участник\w* закупки (не может|указывает|вправе)|не может изменяться участник|инструкция по заполнению", re.I)
 
 
-def rows_to_requirements(rows):
+def _clean_rows(rows):
     rows = [(d, [c for c in cells if not INSTR_RE.search(c)]) for d, cells in rows]
-    rows = [(d, cells) for d, cells in rows if cells]
-    meta = {"product": "", "ktru": ""}
-    for _, cells in rows:
-        _scan_meta(cells, meta)
-    # nested layout: single-cell rows; names sit at depth N, values/units at N+1
+    return [(d, cells) for d, cells in rows if cells]
+
+
+def _name_depth(rows):
     from collections import Counter
     pairs = Counter()
     for (d1, c1), (d2, c2) in zip(rows, rows[1:]):
         if (len(c1) == 1 or (len(c1) == 2 and _is_unit(c1[1]))) and d2 > d1:
             pairs[d1] += 1
+    return pairs.most_common(1)[0][0] if pairs and pairs.most_common(1)[0][1] >= 3 else None
+
+
+POS_CODE = re.compile(r"^\d{2}\.\d{2}\.\d{2}(\.\d{3})?(-\d{8})?$")
+
+
+def rows_to_positions(rows):
+    """EIS TZ with several positions (11.12: 26 cartridges, 'системный блок + монитор + патч-корд'): split at
+    position header rows '№ | name | code | qty | unit' above the name depth. Returns [] for a one-position TZ."""
+    rows = _clean_rows(rows)
+    nd = _name_depth(rows)
+    if nd is None:
+        return []
+    starts = [i for i, (d, c) in enumerate(rows) if d < nd and len(c) >= 3 and re.fullmatch(r"\d{1,3}\.?", c[0])
+              and any(POS_CODE.match(x.strip()) for x in c[1:4])]
+    if len(starts) < 2:
+        return []
+    out = []
+    for k, i in enumerate(starts):
+        chunk = rows[i:(starts[k + 1] if k + 1 < len(starts) else len(rows))]
+        reqs, product, ktru = rows_to_requirements(chunk, nd=nd)
+        if not ktru:
+            ktru = next((x.strip() for x in chunk[0][1][1:4] if POS_CODE.match(x.strip())), "")
+        if reqs:
+            art = next((r["values"][0] for r in reqs if re.search(r"артикул|модел", r["name"], re.I) and r["values"]), "")
+            out.append({"n": chunk[0][1][0].rstrip("."), "product": product or chunk[0][1][1], "ktru": ktru,
+                        "label": art, "requirements": reqs})
+    return out if len(out) >= 2 else []
+
+
+def rows_to_requirements(rows, nd=None):
+    rows = _clean_rows(rows)
+    meta = {"product": "", "ktru": ""}
+    for _, cells in rows:
+        _scan_meta(cells, meta)
+    # nested layout: single-cell rows; names sit at depth N, values/units at N+1
     reqs = []
-    if pairs and pairs.most_common(1)[0][1] >= 3:
-        nd = pairs.most_common(1)[0][0]
+    nd = nd or _name_depth(rows)
+    if nd is not None:
         cur = None
         for i, (d, cells) in enumerate(rows):
             if d < nd:
@@ -286,6 +321,11 @@ def parse_file(filename: str, data: bytes):
         rows, paras = _leaf_rows_pdf(data)
     else:
         rows, paras = [], [data.decode("utf-8", "ignore")]
+    positions = rows_to_positions(rows)
+    if positions:
+        p0 = positions[0]
+        return {"product": p0["product"], "ktru": p0["ktru"], "requirements": p0["requirements"],
+                "method": f"таблица (код), позиций: {len(positions)}", "positions": positions}
     reqs, product, ktru = rows_to_requirements(rows)
     method = "таблица (код)"
     if len(reqs) < 3:
