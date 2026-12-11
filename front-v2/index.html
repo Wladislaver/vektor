@@ -57,6 +57,8 @@ textarea{font:inherit;font-size:14.5px;width:100%;min-height:84px;border-radius:
 .bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#1d5bd8,#5aa2ff);transition:width .8s ease}
 .how{margin:26px -60px 0;color:var(--mut);font-size:16px}
 .how a{color:var(--acc);cursor:pointer}
+.demo{margin:22px auto 0;display:inline-flex;align-items:center;gap:10px;padding:14px 26px;border-radius:999px;border:1.5px solid rgba(29,91,216,.45);background:rgba(255,255,255,.7);color:var(--acc);font:600 17px Golos,sans-serif;cursor:pointer;transition:.15s}
+.demo:hover{background:rgba(29,91,216,.08)}.demo:disabled{opacity:.5;cursor:default}
 .err{color:var(--no);font-size:14px}
 /* result */
 .res{max-width:1240px;margin:34px auto 0}
@@ -154,6 +156,7 @@ dialog li{margin:8px 0;line-height:1.45}
   </div>
   <div class="err hide" id="perr"></div>
  </div>
+ <button class="demo" id="demo" type="button">▶ Попробовать на примере: ТЗ на МФУ</button>
  <div class="how">Ищет на сайтах производителей, к каждой цифре прикладывает цитату и ссылку · <a onclick="how.showModal()">Как это работает</a></div>
 </section>
 
@@ -268,6 +271,13 @@ async function parse(f){$("#perr").classList.add("hide");$("#fname").textContent
  const fd=new FormData();fd.append("file",f);const r=await fetch(API+"/parse",{method:"POST",body:fd});
  if(!r.ok){$("#fsub").textContent="Не удалось разобрать файл";const e=$("#perr");e.textContent=await r.text();e.classList.remove("hide");return}
  loadP(await r.json())}
+async function demo(){const b=$("#demo");if(b.disabled)return;b.disabled=true;
+ try{const r=await fetch("/v2/sample/tz-mfu-primer.docx",{cache:"no-store"});if(!r.ok)throw 0;
+  const f=new File([await r.blob()],"ТЗ МФУ (пример).docx",{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+  await parse(f);if(P)setTimeout(()=>{if(!$("#go").classList.contains("blocked"))$("#go").click()},2500)}
+ catch(e){const x=$("#perr");x.textContent="Не удалось загрузить пример";x.classList.remove("hide")}
+ finally{b.disabled=false}}
+$("#demo").onclick=demo;
 $("#go").onclick=async()=>{if(!P)return;if($("#go").classList.contains("blocked")){HIDDEN.clear();validate();$("#val").scrollIntoView({block:"nearest"});return}err("");P.requirements.forEach((r,i)=>r.id="r"+String(i+1).padStart(2,"0"));
  const models=[];
  const r=await fetch(API+"/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:MODE,product:P.product,ktru:P.ktru,requirements:P.requirements,models,tz_id:P.tz_id,})});
