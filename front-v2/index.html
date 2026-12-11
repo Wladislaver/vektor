@@ -217,8 +217,10 @@ dz.ondragover=e=>{e.preventDefault();dz.classList.add("over")};dz.ondragleave=()
 dz.ondrop=e=>{e.preventDefault();dz.classList.remove("over");e.dataTransfer.files[0]&&parse(e.dataTransfer.files[0])};
 
 const OPS={">=":"≥ ","<=":"≤ ",">":"> ","<":"< ","=":"","scale_min":"не ниже ","bool":"","eq":"","all_of":""};
-function reqText(r){return (OPS[r.op]||"")+(r.op==="all_of"?r.values.join("; "):(r.values||[]).join(", "))}
+function reqText(r){if(r.op==="range")return (r.values||[]).join(" и ");return (OPS[r.op]||"")+(r.op==="all_of"?r.values.join("; "):(r.values||[]).join(", "))}
 function parseReq(t){t=t.trim();let m;
+ const LO={"≥":"≥",">=":"≥","не менее":"≥","от":"≥",">":">","более":">","свыше":">"},HI={"≤":"≤","<=":"≤","не более":"≤","до":"≤","<":"<","менее":"<"};
+ if(m=t.match(/^(≥|>=|не менее|от|>|более|свыше)\s*(\d+(?:[.,]\d+)?)\s*(?:и|,|;)?\s*(≤|<=|не более|до|<|менее)\s*(\d+(?:[.,]\d+)?)$/i))return["range",[LO[m[1].toLowerCase()]+" "+m[2],HI[m[3].toLowerCase()]+" "+m[4]]];
  if(m=t.match(/^(≥|>=|не менее)\s*(.+)$/i))return[">=",[m[2]]];if(m=t.match(/^(≤|<=|не более)\s*(.+)$/i))return["<=",[m[2]]];
  if(m=t.match(/^не ниже\s+(.+)$/i))return["scale_min",[m[1]]];if(/^(да|нет)$/i.test(t))return["bool",[t[0].toUpperCase()+t.slice(1).toLowerCase()]];
  if(t.includes(";"))return["all_of",t.split(";").map(x=>x.trim()).filter(Boolean)];return["eq",[t]]}

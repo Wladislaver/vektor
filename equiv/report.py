@@ -194,6 +194,8 @@ def _normalize_fonts(d, font="Times New Roman"):
 
 
 def _req_display(r):
+    if r.get("op") == "range":
+        return " и ".join(r.get("values") or [])
     sign = {">=": "≥ ", "<=": "≤ ", ">": "> ", "<": "< ", "scale_min": "не ниже "}.get(r.get("op"), "")
     vals = r.get("values") or []
     return (sign + ("; ".join(vals) if r.get("op") == "all_of" else ", ".join(vals))).strip()

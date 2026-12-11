@@ -127,14 +127,33 @@ def _pdf_join(a, b, full):
 KTRU_RE = re.compile(r"\d{2}\.\d{2}\.\d{2}\.\d{3}-\d{8}")
 
 
+_LO = {"≥": "≥", ">=": "≥", "не менее": "≥", "не меньше": "≥", "от": "≥", ">": ">", "более": ">", "больше": ">", "свыше": ">"}
+_HI = {"≤": "≤", "<=": "≤", "не более": "≤", "не больше": "≤", "до": "≤", "<": "<", "менее": "<", "меньше": "<"}
+_NUM = r"(\d+(?:[.,]\d+)?)"
+
+
+def parse_range(s):
+    """KTRU ranges: '> 500 и ≤ 750', '≥ 1,5 и < 2', 'более 500 до 750', 'от 500 до 750' -> ['> 500', '≤ 750']."""
+    t = str(s).strip().lower().replace("&gt;", ">").replace("&lt;", "<")
+    lo = "|".join(sorted(map(re.escape, _LO), key=len, reverse=True))
+    hi = "|".join(sorted(map(re.escape, _HI), key=len, reverse=True))
+    m = re.fullmatch(rf"({lo})\s*{_NUM}\s*(?:и|,|;)?\s*({hi})\s*{_NUM}(?:\s*[a-zа-яё/%\"]{{0,12}})?", t)
+    if not m:
+        return None
+    return [f"{_LO[m.group(1)]} {m.group(2)}", f"{_HI[m.group(3)]} {m.group(4)}"]
+
+
 def parse_value(raw: str):
     """'≥ 40' -> ('>=', ['40']); 'Не ниже A++' -> ('scale_min', ['A++']); 'Да' -> ('bool', ['Да'])."""
     s = raw.strip()
     low = s.lower()
-    m = re.match(r"^(≥|>=|не менее|не меньше|от)\s*(.+)$", low)
+    rng = parse_range(s)
+    if rng:
+        return "range", rng
+    m = re.match(r"^(≥|>=|не менее|не меньше|от(?=[\s\d]))\s*(.+)$", low)
     if m:
         return ">=", [s[len(s) - len(m.group(2)):].strip()]
-    m = re.match(r"^(≤|<=|не более|не больше|до)\s*(.+)$", low)
+    m = re.match(r"^(≤|<=|не более|не больше|до(?=[\s\d]))\s*(.+)$", low)
     if m:
         return "<=", [s[len(s) - len(m.group(2)):].strip()]
     m = re.match(r"^(>)\s*(.+)$", low)
@@ -155,7 +174,7 @@ def parse_value(raw: str):
 
 UNIT_WORDS = ("секунда", "штука", "гигабайт", "мегабайт", "килобайт", "терабайт", "лист", "страниц", "ватт", "килограмм",
               "грамм", "миллиметр", "сантиметр", "метр", "дюйм", "точек на дюйм", "процент", "герц", "гигагерц", "мегагерц",
-              "час", "минута", "литр", "кубический", "вольт", "ампер", "бит", "пиксел", "кадр", "условная единица")
+              "час", "минута", "литр", "кубический", "вольт", "ампер", "бит", "пиксел", "кадр", "условная единица", "градус")
 
 
 def _is_unit(t):
@@ -168,6 +187,10 @@ def _scan_meta(cells, meta):
         m = KTRU_RE.search(c)
         if m and not meta["ktru"]:
             meta["ktru"] = m.group(0)
+            # EIS form: "1 | Беспилотный летательный аппарат (дрон) | 26.51.53.190-... | 1.00 | шт" -> name before the code
+            i = cells.index(c)
+            if not meta["product"] and i > 0 and not re.fullmatch(r"[\d.,\s]+", cells[i - 1]) and len(cells[i - 1]) <= 120:
+                meta["product"] = cells[i - 1].strip()
         if re.search(r"\(\s*\d+\s*шт", c) and not meta["product"]:
             meta["product"] = re.sub(r"\s*\(.*$", "", c).strip()
 
@@ -191,7 +214,14 @@ def _finish(reqs):
     return out
 
 
+# EIS "Описание объекта закупки" (11.12, drone TZ): each name row carries the filling instruction cell
+# ("Значение характеристики не может изменяться участником закупки"); it is not data and broke the nested layout.
+INSTR_RE = re.compile(r"участник\w* закупки (не может|указывает|вправе)|не может изменяться участник|инструкция по заполнению", re.I)
+
+
 def rows_to_requirements(rows):
+    rows = [(d, [c for c in cells if not INSTR_RE.search(c)]) for d, cells in rows]
+    rows = [(d, cells) for d, cells in rows if cells]
     meta = {"product": "", "ktru": ""}
     for _, cells in rows:
         _scan_meta(cells, meta)
@@ -271,6 +301,19 @@ def _tidy(reqs):
     """Normalise LLM-extracted free-text requirements: True/False -> Да/Нет, "100гц" -> 100 + unit Гц."""
     for r in reqs:
         vals = [str(v).strip() for v in r.get("values") or []]
+        # ranges (10.12-11.12, drones): "> 500 и ≤ 750" must stay a range, not "не ниже 500, 750"
+        joined = " ".join(vals)
+        rng = parse_range(joined) or (parse_range(vals[0]) if len(vals) == 1 else None)
+        if rng is None and r.get("op") in (">", ">=", "<", "<=") and len(vals) == 1:
+            rng = parse_range(f"{r['op']} {vals[0]}")
+        if rng is None and r.get("op") == "range" and len(vals) == 2:
+            rng = [v if re.match(r"^[<>≤≥]", v) else s + " " + v for v, s in zip(vals, ("≥", "≤"))]
+        if rng is None and r.get("op") in ("scale_min", ">=", "<=", "=") and len(vals) == 2 \
+                and all(re.fullmatch(r"\d+(?:[.,]\d+)?", v) for v in vals):
+            rng = [f"≥ {vals[0]}", f"≤ {vals[1]}"]
+        if rng:
+            r["op"], r["values"] = "range", rng
+            continue
         YES, NO = ("true", "да", "есть", "имеется", "наличие", "присутствует", "поддерживается"), ("false", "нет", "отсутствует")
         if r.get("op") == "bool" or all(v.lower() in ("true", "false") for v in vals if v):
             if vals and all(v.lower() in YES + NO for v in vals):

@@ -215,8 +215,9 @@ def extract_specs(model_name: str, requirements, page_text: str):
 
 REQ_SYS = (
     "Ты разбираешь техническое задание госзакупки. Найди все требования к товару. Верни ТОЛЬКО JSON: "
-    "{\"product\": \"название товара\", \"requirements\": [{\"name\": ..., \"op\": одно из \">=\",\"<=\",\"=\",\"eq\",\"bool\",\"scale_min\",\"all_of\", "
-    "\"values\": [строки], \"unit\": ...}]}. Бери только то, что написано в тексте, ничего не добавляй."
+    "{\"product\": \"название товара\", \"requirements\": [{\"name\": ..., \"op\": одно из \">=\",\"<=\",\"=\",\"eq\",\"bool\",\"scale_min\",\"all_of\",\"range\", "
+    "\"values\": [строки], \"unit\": ...}]}. Диапазон вида «> 500 и ≤ 750» записывай op \"range\", values [\"> 500\", \"≤ 750\"]. "
+    "scale_min только для классов (энергоэффективность A++). Бери только то, что написано в тексте, ничего не добавляй."
 )
 
 
@@ -227,7 +228,7 @@ def extract_requirements_text(text: str):
     except Exception:
         return [], ""
     reqs = []
-    ops = {">=", "<=", "=", "eq", "bool", "scale_min", "all_of"}
+    ops = {">=", "<=", "=", "eq", "bool", "scale_min", "all_of", "range"}
     for r in d.get("requirements", []):
         if not isinstance(r, dict) or not r.get("name") or r.get("op") not in ops:
             continue  # schema check by code
@@ -240,18 +241,21 @@ def extract_requirements_text(text: str):
 
 
 CAND_SYS = (
-    "Ты специалист по госзакупкам оргтехники. По описанию товара предложи реально существующие модели, которые, "
+    "Ты специалист по госзакупкам. По описанию товара предложи реально существующие серийные гражданские модели, которые продаются "
+    "в магазинах или у официальных дилеров и, "
     "вероятно, подходят под требования. Разные производители. Обязательно включи российских производителей, если они делают такой товар. "
+    "Никакой военной техники и выдуманных моделей: если не уверен, что модель существует, не включай её. "
     "Верни ТОЛЬКО JSON-массив строк вида \"Бренд Модель\", без пояснений."
 )
 
 
 def propose_candidates(product: str, requirements, n=10):
     key = "\n".join(f"- {r['name']}: {' '.join(r['values'])} {r['unit']}" for r in requirements
-                    if r["op"] in (">=", "<=", "eq", "scale_min"))[:3000]
+                    if r["op"] in (">=", "<=", "eq", "scale_min", "range"))[:3000]
     out = chat(CAND_SYS, f"Товар: {product}\nКлючевые требования:\n{key}\n\nНужно {n} моделей.", max_tokens=800, temperature=0.3)
     try:
-        return [str(x) for x in _json(out)][:n]
+        bad = re.compile(r"geran|герань|shahed|шахед|lancet|ланцет", re.I)  # LLM memory once offered military drones (11.12)
+        return [str(x) for x in _json(out) if not bad.search(str(x))][:n]
     except Exception:
         return []
 

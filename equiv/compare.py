@@ -209,6 +209,25 @@ def _compare(req, spec):
                 note = " (указано «до», это максимум)"
             return {**out, "status": "ok" if ok else "fail",
                     "reason": (f"{g} {sign} {n}{note}" if ok else f"{g} не {sign} {n}: не соответствует")}
+        if op == "range":
+            got = _to_unit(val, req.get("unit", ""), req["name"])
+            if got is None:
+                return {**out, "status": "no_data", "reason": f"в значении «{val}» нет числа"}
+            ok, bad = True, ""
+            for b in req["values"]:
+                m = re.match(r"^\s*(≥|>=|>|≤|<=|<)\s*(.+)$", str(b))
+                if not m:
+                    continue
+                sg, n = m.group(1).replace(">=", "≥").replace("<=", "≤"), first_number(m.group(2))
+                if n is None:
+                    continue
+                good = {"≥": got >= n, ">": got > n, "≤": got <= n, "<": got < n}[sg]
+                if not good:
+                    ok, bad = False, f"{sg} {int(n) if n == int(n) else n}"
+            g = int(got) if got == int(got) else round(got, 2)
+            rt = " и ".join(req["values"])
+            return {**out, "status": "ok" if ok else "fail",
+                    "reason": (f"{g} в диапазоне {rt}" if ok else f"{g} не {bad}: вне диапазона {rt}")}
         if op == "scale_min":
             need = req["values"][0].upper().replace(" ", "").replace("А", "A")
             m = re.search(r"\bA\+{0,3}|\b[B-G]\b", val.upper().replace("А", "A"))
@@ -253,6 +272,8 @@ def _compare(req, spec):
 
 
 def _req_text(req):
+    if req.get("op") == "range":
+        return (" и ".join(req["values"]) + (" " + req["unit"] if req.get("unit") else "")).strip()
     sign = {">=": "≥ ", "<=": "≤ ", ">": "> ", "<": "< ", "=": "", "scale_min": "не ниже ", "bool": "", "eq": "", "all_of": ""}.get(req["op"], "")
     return (sign + ", ".join(req["values"]) + (" " + req["unit"] if req.get("unit") else "")).strip()
 
