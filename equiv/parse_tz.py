@@ -150,10 +150,10 @@ def parse_value(raw: str):
     rng = parse_range(s)
     if rng:
         return "range", rng
-    m = re.match(r"^(≥|>=|не менее|не меньше|от(?=[\s\d]))\s*(.+)$", low)
+    m = re.match(r"^(≥|>=|не менее|не меньше|от(?=\s*[\d-]))\s*(.+)$", low)
     if m:
         return ">=", [s[len(s) - len(m.group(2)):].strip()]
-    m = re.match(r"^(≤|<=|не более|не больше|до(?=[\s\d]))\s*(.+)$", low)
+    m = re.match(r"^(≤|<=|не более|не больше|до(?=\s*[\d-]))\s*(.+)$", low)
     if m:
         return "<=", [s[len(s) - len(m.group(2)):].strip()]
     m = re.match(r"^(>)\s*(.+)$", low)
