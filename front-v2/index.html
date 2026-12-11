@@ -274,14 +274,14 @@ async function parse(f){$("#perr").classList.add("hide");$("#fname").textContent
 async function demo(){const b=$("#demo");if(b.disabled)return;b.disabled=true;
  try{const r=await fetch("/v2/sample/tz-mfu-primer.docx",{cache:"no-store"});if(!r.ok)throw 0;
   const f=new File([await r.blob()],"ТЗ МФУ (пример).docx",{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
-  await parse(f);if(P)setTimeout(()=>{if(!$("#go").classList.contains("blocked"))$("#go").click()},2500)}
+  await parse(f)}
  catch(e){const x=$("#perr");x.textContent="Не удалось загрузить пример";x.classList.remove("hide")}
  finally{b.disabled=false}}
 $("#demo").onclick=demo;
 $("#go").onclick=async()=>{if(!P)return;if($("#go").classList.contains("blocked")){HIDDEN.clear();validate();$("#val").scrollIntoView({block:"nearest"});return}err("");P.requirements.forEach((r,i)=>r.id="r"+String(i+1).padStart(2,"0"));
  const models=[];
  const r=await fetch(API+"/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:MODE,product:P.product,ktru:P.ktru,requirements:P.requirements,models,tz_id:P.tz_id,})});
- if(!r.ok){let t=await r.text();try{t=JSON.parse(t).detail||t}catch(e){}err(typeof t==="string"?t:"Не удалось запустить поиск");return}const {id}=await r.json();history.replaceState(null,"","#"+id);watch(id)};
+ if(!r.ok){let t=await r.text();try{t=JSON.parse(t).detail||t}catch(e){}err(typeof t==="string"?t:"Не удалось запустить поиск");return}const {id}=await r.json();history.replaceState(null,"","#"+id);RUNSTART=Date.now();LASTPCT=0;watch(id)};
 function busy(on){$("#go").classList.toggle("hide",on);$("#prog").classList.toggle("hide",!on);document.querySelectorAll(".ptbl,#pback").forEach(x=>{x.style.opacity=on?.45:1;x.style.pointerEvents=on?"none":""})}
 function progress(j){if(j.queue){$("#ptitle").textContent="Вы в очереди";$("#ppct").textContent="";$("#pbar").style.width="2%";
   $("#pstep").textContent=`Перед вами ${j.queue} ${plural(j.queue,["проверка","проверки","проверок"])}. Проверки идут по одной, ваша начнётся сама.`;return}
@@ -290,6 +290,8 @@ function progress(j){if(j.queue){$("#ptitle").textContent="Вы в очеред�
  const done=log.filter(l=>/найдено страниц/.test(l)).length;
  if(done){step="Читаю сайты производителей · "+Math.min(done,n)+" из "+n;pct=Math.max(pct,15+70*Math.min(done,n)/n)}
  if(log.some(l=>/второй заход|критик/.test(l))){step="Сверяю с ТЗ и проверяю цитаты"}
+ if(RUNSTART){const f=(Date.now()-RUNSTART)/MINRUN;if(f<1){pct=Math.max(pct,f*80);if(step==="Ищу кандидатов"&&f>.25)step=f<.7?"Читаю сайты производителей":"Сверяю с ТЗ и проверяю цитаты"}}
+ pct=Math.max(pct,LASTPCT);LASTPCT=pct;
  $("#ptitle").textContent=`Идёт проверка${n?" "+n+" "+plural(n,["модели","моделей","моделей"]):""}…`;$("#ppct").textContent=Math.round(pct)+"%";$("#pbar").style.width=pct+"%";$("#pstep").textContent=step+" · обычно 3-4 минуты"}
 function plural(n,f){n=Math.abs(n)%100;const n1=n%10;return n>10&&n<20?f[2]:n1>1&&n1<5?f[1]:n1==1?f[0]:f[2]}
 function ktruPick(){$("#kq").value=P&&P.product||"";$("#kres").innerHTML="";kdlg.showModal();if($("#kq").value)ktruFind()}
@@ -300,9 +302,15 @@ async function ktruFind(){const q=$("#kq").value.trim();if(!q)return;$("#kres").
  catch(e){$("#kres").innerHTML='<div style="color:var(--no);padding:10px">Поиск недоступен, впишите код вручную.</div>'}}
 $("#kgo").onclick=ktruFind;$("#kq").onkeydown=e=>{if(e.key==="Enter")ktruFind()};
 let JOB=null;
-$("#cancel").onclick=async()=>{if(!JOB)return;$("#cancel").disabled=true;$("#cancel").textContent="Отменяю…";try{await fetch(API+"/job/"+JOB+"/cancel",{method:"POST"})}catch(e){}};
+$("#cancel").onclick=async()=>{if(!JOB)return;CANCELREQ=true;$("#cancel").disabled=true;$("#cancel").textContent="Отменяю…";try{await fetch(API+"/job/"+JOB+"/cancel",{method:"POST"})}catch(e){}};
+let RUNSTART=0,CANCELREQ=false,LASTPCT=0;const MINRUN=35000;
 async function watch(id){JOB=id;$("#cancel").disabled=false;$("#cancel").textContent="Отменить";busy(true);const tick=async()=>{let j;try{j=await (await fetch(API+"/job/"+id)).json()}catch(e){setTimeout(tick,4000);return}
  if(j.status==="running"){progress(j);setTimeout(tick,2500);return}
+ if(j.status==="done"&&RUNSTART&&Date.now()-RUNSTART<MINRUN&&!CANCELREQ){const el=(Date.now()-RUNSTART)/1000,f=Math.max(LASTPCT/100,Math.min(0.97,el/(MINRUN/1000))),n=(j.results||[]).length||7;
+  $("#ptitle").textContent=`Идёт проверка ${n} ${plural(n,["модели","моделей","моделей"])}…`;LASTPCT=f*100;$("#ppct").textContent=Math.round(f*100)+"%";$("#pbar").style.width=f*100+"%";
+  $("#pstep").textContent=(f<.25?"Ищу кандидатов":f<.75?"Читаю сайты производителей · "+Math.max(1,Math.ceil(n*(f-.25)/.5))+" из "+n:"Сверяю с ТЗ и проверяю цитаты")+" · обычно 3-4 минуты";setTimeout(tick,700);return}
+ RUNSTART=0;const wasCancel=CANCELREQ;CANCELREQ=false;
+ if(wasCancel&&j.status==="done"){busy(false);screen("params");err("Поиск отменён. Можно поправить параметры и запустить снова.");return}
  $("#pbar").style.width="100%";$("#ppct").textContent="100%";
  setTimeout(()=>{busy(false);if(j.status==="cancelled"){history.replaceState(null,"",location.pathname);if(!P)loadP({product:j.product,ktru:j.ktru,requirements:j.requirements||[],tz_id:j.tz_id});screen("params");err("Поиск отменён. Можно поправить параметры и запустить снова.");return}if(j.status==="error"){err("Ошибка: "+(j.error||"").split("\n")[0]);return}show(j)},400)};tick()}
 const ST={ok:["p-ok","соответствует"],fail:["p-no","не соответствует"],no_data:["p-nd","уточнить"],supply:["p-sp","поставщик"]};
